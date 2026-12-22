@@ -650,18 +650,30 @@
     }
 
     function exportICS() {
-      let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Budget Famiglia//IT\n';
-      deadlines.forEach(d => {
-        const dt = d.nextDate.replace(/-/g, '');
-        ics += `BEGIN:VEVENT\nUID:${d.id}@budgetfamiglia\nDTSTART;VALUE=DATE:${dt}\nSUMMARY:Scadenza: ${d.desc} (${d.importo.toFixed(2)} €)\nDESCRIPTION:Conto: ${d.conto} | ${d.cat}\nEND:VEVENT\n`;
-      });
-      ics += 'END:VCALENDAR';
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Scadenze_Budget_Famiglia.ics';
-      a.click();
-    }
+  // Ottiene la data di oggi in formato YYYY-MM-DD
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  // Filtra soltanto i pagamenti con scadenza da oggi in poi
+  const upcoming = deadlines.filter(d => d.nextDate >= todayStr);
+
+  if (upcoming.length === 0) {
+    alert('Nessuna scadenza futura da esportare.');
+    return;
+  }
+
+  let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Budget Famiglia//IT\n';
+  upcoming.forEach(d => {
+    const dt = d.nextDate.replace(/-/g, '');
+    ics += `BEGIN:VEVENT\nUID:${d.id}@budgetfamiglia\nDTSTART;VALUE=DATE:${dt}\nSUMMARY:Scadenza: ${d.desc} (${d.importo.toFixed(2)} €)\nDESCRIPTION:Conto: ${d.conto} | ${d.cat}\nEND:VEVENT\n`;
+  });
+  ics += 'END:VCALENDAR';
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Scadenze_Future_Budget.ics';
+  a.click();
+}
 
     document.getElementById('f-data').valueAsDate = new Date();
     renderExpenses();
