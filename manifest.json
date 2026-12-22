@@ -1,0 +1,19 @@
+{
+  "name": "Budget Famiglia Cloud",
+  "short_name": "Budget",
+  "description": "Gestione spese giornaliere, analisi per categorie e scadenzario con sincronizzazione cloud.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
