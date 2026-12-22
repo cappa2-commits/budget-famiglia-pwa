@@ -21,7 +21,7 @@
     .card { background: #ffffff; border-radius: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
     .tag-btn { transition: all 0.15s ease; }
     .tag-btn.active { background-color: #0f172a; color: #ffffff; border-color: #0f172a; }
-    @media (max-width: 767px) { body { padding-bottom: 5rem; } }
+    @media (max-width: 767px) { body { padding-bottom: 8.5rem; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
@@ -140,23 +140,42 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Conto</label>
               <select id="f-conto" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
                 <option value="Condiviso">Condiviso</option>
-                <option value="Personale A">Personale A</option>
-                <option value="Personale B">Personale B</option>
+                <option value="Monia">Monia</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria : Sotto-cat</label>
               <select id="f-cat" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="#casa:igiene-cura">#casa:igiene-cura</option>
+                <option value="#casa:affitto-mutuo">#casa:affitto-mutuo</option>
                 <option value="#casa:utenze">#casa:utenze</option>
+                <option value="#casa:manutenzione">#casa:manutenzione</option>
                 <option value="#casa:connettività">#casa:connettività</option>
-                <option value="#casa:alimentari">#casa:alimentari</option>
-                <option value="#famiglia:istruzione">#famiglia:istruzione</option>
+                <option value="#casa:condominio">#casa:condominio</option>
+                <option value="#alimentazione:supermercato">#alimentazione:supermercato</option>
+                <option value="#alimentazione:ristorazione">#alimentazione:ristorazione</option>
+                <option value="#alimentazione:delivery">#alimentazione:delivery</option>
+                <option value="#trasporti:carburante">#trasporti:carburante</option>
+                <option value="#trasporti:manutenzione">#trasporti:manutenzione</option>
                 <option value="#trasporti:fissi">#trasporti:fissi</option>
                 <option value="#trasporti:pubblici">#trasporti:pubblici</option>
-                <option value="#shopping:tecnologia">#shopping:tecnologia</option>
-                <option value="#svago:hobby">#svago:hobby</option>
+                <option value="#salute:farmacia">#salute:farmacia</option>
+                <option value="#salute:visite">#salute:visite</option>
+                <option value="#salute:cura-personale">#salute:cura-personale</option>
+                <option value="#salute:ottica">#salute:ottica</option>
+                <option value="#famiglia:istruzione">#famiglia:istruzione</option>
+                <option value="#famiglia:attività">#famiglia:attività</option>
+                <option value="#famiglia:abbigliamento">#famiglia:abbigliamento</option>
+                <option value="#famiglia:puericultura">#famiglia:puericultura</option>
+                <option value="#famiglia:varie">#famiglia:varie</option>
+                <option value="#svago:intrattenimento">#svago:intrattenimento</option>
                 <option value="#svago:abbonamenti">#svago:abbonamenti</option>
-                <option value="#salute:generale">#salute:generale</option>
+                <option value="#svago:hobby">#svago:hobby</option>
+                <option value="#svago:viaggi">#svago:viaggi</option>
+                <option value="#animali:cura">#animali:cura</option>
+                <option value="#fisco:tasse">#fisco:tasse</option>
+                <option value="#shopping:tecnologia">#shopping:tecnologia</option>
+                <option value="#shopping:varie">#shopping:varie</option>
               </select>
             </div>
           </div>
@@ -242,6 +261,7 @@
             <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl text-sm">Salva e Attiva Sync</button>
             <button type="button" onclick="pushLocalToCloud()" class="bg-slate-800 hover:bg-slate-700 text-white font-medium px-4 py-2 rounded-xl text-sm">Forza Invio Dati Locali → Cloud</button>
             <button type="button" onclick="disconnectCloud()" class="bg-red-50 hover:bg-red-100 text-red-700 font-medium px-4 py-2 rounded-xl text-sm">Disconnetti</button>
+            <button type="button" onclick="clearAllDemoData()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-medium px-4 py-2 rounded-xl text-sm">Svuota Tutti i Dati</button>
           </div>
         </form>
         <p id="cloud-msg" class="text-xs text-slate-500"></p>
@@ -250,7 +270,7 @@
   </main>
 
   <!-- Bottom Nav Mobile -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 px-1 z-40">
+  <nav class="md:hidden fixed bottom-12 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 px-1 z-40 shadow-lg">
     <button onclick="showTab('dashboard')" id="mob-dashboard" class="flex flex-col items-center text-[11px] nav-active px-2">
       <span class="text-lg">🏠</span>Home
     </button>
@@ -422,6 +442,16 @@
       currentRoom = '';
       updateSyncUI(false, 'Non connesso');
       document.getElementById('cloud-msg').textContent = 'Cloud disconnesso. I dati restano salvati in locale.';
+    }
+
+    function clearAllDemoData() {
+      if (!confirm('Vuoi davvero eliminare tutti i movimenti e le scadenze attuali (inclusi i dati di esempio) per partire da zero?')) return;
+      expenses = [];
+      deadlines = [];
+      saveData();
+      renderExpenses();
+      renderDeadlines();
+      document.getElementById('cloud-msg').textContent = 'Tutti i dati locali e Cloud sono stati svuotati.';
     }
 
     function saveData() {
