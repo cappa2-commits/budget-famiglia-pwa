@@ -2,7 +2,7 @@
 
 Applicazione Web Progressiva (PWA) responsive per la registrazione delle spese giornaliere, l'analisi per categorie/tag e la gestione delle scadenze ricorrenti, con supporto offline e sincronizzazione cloud opzionale in tempo reale.
 
-🌐 **Demo dal vivo:** [https://tuo-nome-app.netlify.app](https://tuo-nome-app.netlify.app)
+🌐 **Demo dal vivo:** [(https://budget-famiglia-pwa.netlify.app/)](https://budget-famiglia-pwa.netlify.app/)
 
 ---
 
