@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Budget Famiglia Cloud</title>
   <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
@@ -486,6 +487,153 @@
       saveData();
       document.getElementById('expense-form').reset();
       document.getElementById('f-data').valueAsDate = new Date();
+      renderExpenses();
+      showTab('dashboard');
+    }
+
+    function deleteExpense(id) {
+      if (!confirm('Eliminare questa spesa?')) return;
+      expenses = expenses.filter(x => x.id !== id);
+      saveData();
+      renderExpenses();
+    }
+
+    function payDeadline(id) {
+      const dl = deadlines.find(d => d.id === id);
+      if (!dl) return;
+      const today = new Date().toISOString().split('T')[0];
+      expenses.unshift({
+        id: Date.now(),
+        data: today,
+        desc: dl.desc,
+        importo: dl.importo,
+        conto: dl.conto,
+        cat: dl.cat,
+        natura: '#fisso, #essenziale, #ricorrente',
+        note: 'Registrata da Scadenze'
+      });
+      const dt = new Date(dl.nextDate);
+      dt.setMonth(dt.getMonth() + 1);
+      dl.nextDate = dt.toISOString().split('T')[0];
+      saveData();
+      renderExpenses();
+      renderDeadlines();
+      alert(`"${dl.desc}" registrata! Prossima scadenza: ${dl.nextDate}`);
+    }
+
+    function renderExpenses() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase();
+      const filtered = expenses.filter(x => x.desc.toLowerCase().includes(q) || x.cat.toLowerCase().includes(q) || x.conto.toLowerCase().includes(q));
+      let tot = 0, ess = 0, disc = 0;
+      expenses.forEach(x => {
+        tot += x.importo;
+        if (x.natura.includes('#essenziale')) ess += x.importo;
+        if (x.natura.includes('#discrezionale')) disc += x.importo;
+      });
+      document.getElementById('kpi-totale').textContent = fmtEur(tot);
+      document.getElementById('kpi-essenziali').textContent = fmtEur(ess);
+      document.getElementById('kpi-discrezionali').textContent = fmtEur(disc);
+      document.getElementById('kpi-count').textContent = expenses.length;
+
+      const list = document.getElementById('expenses-list');
+      list.innerHTML = filtered.map(x => `
+        <div class="py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold text-sm text-slate-900 truncate">${x.desc}</p>
+            <p class="text-xs text-slate-500">${x.data} • ${x.conto} • <span class="text-emerald-700 font-medium">${x.cat}</span></p>
+            ${x.note ? `<p class="text-[11px] text-slate-400 italic">${x.note}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="font-bold text-sm text-slate-900">${fmtEur(x.importo)}</span>
+            <button onclick="deleteExpense(${x.id})" class="text-slate-300 hover:text-red-500 text-xs" title="Elimina">✕</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-sm text-slate-400 py-4 text-center">Nessun movimento trovato.</p>';
+    }
+
+    function renderDeadlines() {
+      const today = new Date();
+      let dueSoon = 0;
+      const html = deadlines.sort((a,b) => a.nextDate.localeCompare(b.nextDate)).map(d => {
+        const diff = Math.ceil((new Date(d.nextDate) - today) / (1000 * 60 * 60 * 24));
+        const urgent = diff <= 7;
+        if (urgent) dueSoon++;
+        return `
+          <div class="card p-4 border-l-4 ${urgent ? 'border-amber-500' : 'border-emerald-500'} flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex justify-between items-start gap-2">
+                <p class="font-bold text-slate-900 text-sm">${d.desc}</p>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${urgent ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${diff <= 0 ? 'Scaduta' : 'Tra ' + diff + ' gg'}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Scadenza: <strong>${d.nextDate}</strong> • ${d.conto}</p>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-slate-100">
+              <span class="font-bold text-slate-900">${fmtEur(d.importo)}</span>
+              <button onclick="payDeadline(${d.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Segna Pagata</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('deadlines-list').innerHTML = html;
+      document.getElementById('badge-scadenze-desk').textContent = dueSoon;
+      document.getElementById('badge-scadenze-mob').textContent = dueSoon;
+    }
+
+    function renderCharts() {
+      const catMap = {};
+      let ess = 0, disc = 0;
+      expenses.forEach(x => {
+        const c = x.cat.split(':')[0];
+        catMap[c] = (catMap[c] || 0) + x.importo;
+        if (x.natura.includes('#essenziale')) ess += x.importo;
+        if (x.natura.includes('#discrezionale')) disc += x.importo;
+      });
+
+      if (chartCat) chartCat.destroy();
+      chartCat = new Chart(document.getElementById('chart-cat'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(catMap),
+          datasets: [{ data: Object.values(catMap), backgroundColor: ['#10b981','#0ea5e9','#f59e0b','#6366f1','#ec4899','#64748b'] }]
+        }
+      });
+
+      if (chartNat) chartNat.destroy();
+      chartNat = new Chart(document.getElementById('chart-nat'), {
+        type: 'bar',
+        data: {
+          labels: ['Essenziali', 'Discrezionali'],
+          datasets: [{ label: 'Euro (€)', data: [ess, disc], backgroundColor: ['#10b981', '#f59e0b'], borderRadius: 8 }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      });
+    }
+
+    function exportCSV() {
+      const header = 'Data,Descrizione,Importo,Uscita,Conto,tag  Categoria,tag  Natura,Note\n';
+      const rows = expenses.map(x => `${x.data},"${x.desc}",${x.importo},${x.importo},"${x.conto}","${x.cat}","${x.natura}","${x.note}"`).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Budget_Famiglia_Export.csv';
+      a.click();
+    }
+
+    function exportICS() {
+      let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Budget Famiglia//IT\n';
+      deadlines.forEach(d => {
+        const dt = d.nextDate.replace(/-/g, '');
+        ics += `BEGIN:VEVENT\nUID:${d.id}@budgetfamiglia\nDTSTART;VALUE=DATE:${dt}\nSUMMARY:Scadenza: ${d.desc} (${d.importo.toFixed(2)} €)\nDESCRIPTION:Conto: ${d.conto} | ${d.cat}\nEND:VEVENT\n`;
+      });
+      ics += 'END:VCALENDAR';
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Scadenze_Budget_Famiglia.ics';
+      a.click();
+    }
+
+    document.getElementById('f-data').valueAsDate = new Date();
       renderExpenses();
       showTab('dashboard');
     }
